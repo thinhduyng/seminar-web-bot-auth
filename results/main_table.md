@@ -5,4 +5,4 @@
 | Web Bot Auth (nonce off) | 88.9% (800/900) | 88.9% (800/900) | 100% (100/100) | 0.153 | **0.401** | 1.721 | +0.401 |
 | Web Bot Auth (nonce memory) | 100.0% (900/900) | 100.0% (900/900) | 100% (100/100) | 0.162 | **0.494** | 1.694 | +0.494 |
 
-Baseline `none` (B0): p50 0.0001 ms, p95 0.0001 ms, p99 0.0003 ms. Load: open-loop 4900 req/s, 30 s × 3 runs per config, server-side timing; latency = median of 3 runs. Rejection: 9 spoof scenarios × 100 attempts per cell; 'rejected' = protected side effect did not run.
+Baseline `none` (B0): p50 6.1e-05 ms, p95 0.00015 ms, p99 0.00028 ms. Load: open-loop 4900 req/s, 30 s × 3 runs per config, server-side timing; latency = median of 3 runs. Rejection: 9 spoof scenarios × 100 attempts per cell; 'rejected' = protected side effect did not run.

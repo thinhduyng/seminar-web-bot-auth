@@ -396,7 +396,7 @@ def main_table(agg, legit, tab):
     return df, md, note
 
 
-def answer_en(df):
+def answer_en(df, tab):
     r = df.set_index("config")
     ua, ip, w2, w1 = r.loc["B1"], r.loc["B2"], r.loc["W2"], r.loc["W1"]
     return (
@@ -406,7 +406,9 @@ def answer_en(df):
         f"{w1.rejected_outside_pct:.0f}% / {w1.rejected_shared_pct:.0f}% regardless of attacker position "
         f"({w2.rejected_outside_pct:.1f}% without the nonce cache, because replays passed), with 100% of legitimate signed requests accepted. "
         f"The cost is a p95 server-side verification latency of {w1.p95_ms:.3f} ms (+{w1.p95_overhead_ms:.3f} ms over no check), "
-        f"versus {f3(ua.p95_ms)} ms for the UA allowlist and {f3(ip.p95_ms)} ms for the IP allowlist.\n"
+        f"versus {f3(ua.p95_ms)} ms for the UA allowlist and {f3(ip.p95_ms)} ms for the IP allowlist. "
+        f"Run-to-run, the Web Bot Auth p95 ranged {tab.loc['W1', 'p95_min']:.2f}–{tab.loc['W1', 'p95_max']:.2f} ms (median p50 {tab.loc['W1', 'p50']:.3f} ms was stable); "
+        f"the conclusion — about two orders of magnitude slower than UA/IP checks, yet under 1 ms — holds across all runs.\n"
     )
 
 
@@ -432,7 +434,7 @@ def main():
     with open(os.path.join(RES, "summary_table_en.md"), "w") as fh:
         fh.write("# Web Bot Auth at the origin: security efficacy vs latency overhead\n\n")
         fh.write(md_table(md))
-        fh.write("\n" + note + "\n" + answer_en(df))
+        fh.write("\n" + note + "\n" + answer_en(df, tab))
     with open(os.path.join(RES, "checks.md"), "w") as fh:
         fh.write(md_table(pd.DataFrame(CHECKS, columns=["Check", "Result", "Detail"])))
         if not rp.empty:

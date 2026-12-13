@@ -77,13 +77,35 @@ Kết quả không phụ thuộc vào vị trí mạng: WBA cho cùng tỷ lệ 
 - *Kích thước IP allowlist:* với 10, 100, 1.000 và 10.000 CIDR, p95 đều khoảng 0,001 ms. `net.BlockList` không làm chi phí tăng đáng kể trong khoảng này.
 - *Năng lực xử lý:* trên một tiến trình Node, mức bão hòa giảm từ 28.000 req/s (B0) xuống 9.800 req/s (W1), tức khoảng 2,9 lần. Đây là một dạng chi phí khác bên cạnh độ trễ, cần tính khi định cỡ hạ tầng.
 
-<<LADDER>>
+**Độ trễ theo mức tải (ladder, `results/ladder_table.csv`, fig5).** B1 và W1 được đo ở 25%, 50%, 75% và 90% của R_sat(W1) = 9.800 req/s, tức 2.400 / 4.900 / 7.300 / 8.800 req/s, mỗi mức 3 lần:
+
+| R (req/s) | W1 p50 (ms, median) | W1 p95 (ms, median [min–max]) | W1 p99 (ms) | B1 p95 (ms) |
+|---|---|---|---|---|
+| 2.400 | 0,163 | 0,204 [0,196–0,206] | 0,416 | 0,0058 |
+| 4.900 | 0,160 | 0,312 [0,290–0,323] | 1,026 | 0,0041 |
+| 7.300 | 0,209 | 1,055 [1,042–1,212] | 2,666 | 0,0038 |
+| 8.800 | 0,185 | 0,306 [0,300–1,519] | 2,221 | 0,0038 |
+
+Ở tải thấp (2.400 req/s), p95 của W1 (0,204 ms) gần bằng micro-benchmark (0,180 ms). Như vậy phần đuôi ở 4.900 req/s là do các request xen kẽ nhau trên event loop, không phải do chi phí mật mã tăng. p95 tăng lên khoảng 1 ms ở 7.300 req/s. Mức 8.800 req/s **không đơn điệu**: 2 lần chạy cho p95 khoảng 0,30 ms, lần còn lại 1,52 ms, và p50 ở 8.800 (0,185 ms) lại *thấp hơn* ở 7.300 (0,209 ms). Xếp hàng không thể làm trung vị nhanh hơn khi tải tăng. Giả thuyết hợp lý nhất là CPU governor `powersave` (amd-pstate-epp) nâng xung nhịp khi lõi bận hơn. Giả thuyết này **chưa được kiểm chứng**, vì đổi governor cần quyền root. B1 không đổi đáng kể theo tải (p95 0,004–0,006 ms).
 
 ![Các yếu tố ảnh hưởng](results/fig4_factors.png)
+![Ladder](results/fig5_ladder.png)
 
-**Kiểm tra hợp lý (plan mục 8):** B0 có p95 nhỏ nhất; p95 của W1 lớn hơn p95 của B1; WBA có nonce memory từ chối 100% S7; WBA tắt nonce chấp nhận S7; S8 bị WBA từ chối. Tất cả PASS (`results/checks.md`, <<NCHECKS>>).
+**Kiểm tra hợp lý (plan mục 8):** B0 có p95 nhỏ nhất; p95 của W1 lớn hơn p95 của B1; WBA có nonce memory từ chối 100% S7; WBA tắt nonce chấp nhận S7; S8 bị WBA từ chối. Tất cả PASS (`results/checks.md`, 43/43 kiểm tra PASS).
 
-<<REPRO>>
+**Kiểm tra tái lập (M7, `results/repro_check.csv`).** Chạy thêm một lần B1 và W1 ở R = 4.900 req/s, sau toàn bộ ma trận:
+
+| Cấu hình | p95 median 3 lần (ms) | p95 lần chạy lại (ms) | Lệch | Trạng thái |
+|---|---|---|---|---|
+| B1 | 0,0057 | 0,0038 | −34,1% | **UNSTABLE** |
+| W1 | 0,4942 | 0,4127 | −16,5% | **UNSTABLE** |
+
+Cả hai đều vượt ngưỡng ±15% nên được ghi là **UNSTABLE**, đúng theo quy tắc của plan. Cần đọc con số này đúng cách:
+- Với B1, độ lệch tuyệt đối chỉ khoảng **2 µs**, và 3 lần chạy chính vốn đã dao động 0,0040–0,0059 ms. Ở thang micro-giây, nhiễu của hệ điều hành và xung nhịp chiếm tỷ trọng lớn.
+- Với W1, lần chạy lại (0,413 ms) nằm **trong** khoảng của 3 lần chạy chính (0,322–0,550 ms). p50 thì rất ổn định: 0,159–0,165 ms ở mọi lần chạy tại 4.900 req/s.
+- Nguyên nhân là p95 của W1 nằm ngay trên phần đuôi. Tỷ lệ request phải chờ sau một lần verify khác (t_auth > 0,25 ms) dao động từ 6,8% đến 14,1% giữa các lần chạy. Chỉ cần tỷ lệ này vượt hay không vượt 5% một chút là p95 dịch chuyển mạnh.
+
+Kết luận: **p95 của WBA nằm trong khoảng 0,3–0,55 ms ở tải vừa phải trên máy này.** Con số 0,494 ms trong bảng chính là median của 3 lần chạy chứ không phải một hằng số chính xác. Kết luận so sánh không thay đổi: WBA chậm hơn UA/IP allowlist khoảng 2 bậc độ lớn, nhưng vẫn dưới 1 ms.
 
 ## 5. Hạn chế
 
