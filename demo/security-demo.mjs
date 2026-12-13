@@ -11,14 +11,14 @@ const SERVERS = [
   { key: "ipshared", head: "IP:shared", env: { AUTH_MODE: "ip" }, port: 8280, admin: 9290 },
   { key: "wba", head: "WBA+nonce", env: { AUTH_MODE: "wba", NONCE_STORE: "memory" }, port: 8380, admin: 9390 },
 ];
-const COL = 12, FIRST = 27;
+const COL = 14, FIRST = 22; // 22 + 3*14 + last column (<= 15) <= 80 chars
 
 function short(reason) {
   if (!reason || reason === "accepted") return "";
   if (/Missing field signature/.test(reason)) return "no sig";
   if (/VerificationFailed/.test(reason)) return "bad sig";
   if (/expired/.test(reason)) return "expired";
-  if (/unknown key/.test(reason)) return "unk. key";
+  if (/unknown key/.test(reason)) return "unk.key";
   if (/profile validation/.test(reason)) return "replay";
   if (/ip-not-allowed/.test(reason)) return "bad IP";
   if (/ua-not-allowed/.test(reason)) return "bad UA";
@@ -43,14 +43,16 @@ await runDemo(async () => {
   console.log(dim("* attacker outside the allowlist: simulated with an allowlist that"));
   console.log(dim("  excludes 127.0.0.1 (lab runs on one machine)."));
   console.log("");
-  console.log(bold(pad("Request", FIRST) + SERVERS.map((s) => pad(s.head, COL)).join("")));
-  console.log(dim("-".repeat(FIRST + COL * SERVERS.length)));
+  const row = (first, cells) => pad(first, FIRST) + cells.slice(0, -1).map((c) => pad(c, COL)).join("") + cells[cells.length - 1];
+  const RULE = dim("-".repeat(78));
+  console.log(bold(row("Request", SERVERS.map((s) => s.head))));
+  console.log(RULE);
 
   const legit = await buildScenario("L1");
   const rows = [
     ["1 Legit bot, signed", legit, true],
-    ["2 Fake UA, no signature", await buildScenario("S1")],
-    ["3 Fake UA + X-Fwd-For", await buildScenario("S2")],
+    ["2 Fake UA, no sig", await buildScenario("S1")],
+    ["3 Fake UA + XFF hdr", await buildScenario("S2")],
     ["4 Tampered signature", await buildScenario("S3")],
     ["5 Expired signature", await buildScenario("S6")],
     ["6 Replay of request 1", legit],
@@ -65,16 +67,15 @@ await runDemo(async () => {
       results.push(await origins[i].send(headers));
     }
     if (isLegit) results[1] = results[2];
-    const cells = results.map((r) => pad(cell(r), COL));
-    console.log(pad(label, FIRST) + cells.join(""));
+    console.log(row(label, results.map(cell)));
     await pause();
   }
-  console.log(dim("-".repeat(FIRST + COL * SERVERS.length)));
+  console.log(RULE);
   const fx = [];
   for (const o of origins) fx.push(await o.sideEffects());
   // origin[1] never saw the legit request (sent to origin[2]); count spoofs only there.
-  console.log(bold(pad("side effects executed", FIRST) + fx.map((n) => pad(String(n), COL)).join("")));
-  console.log(dim(pad("  (of which by attackers)", FIRST) + fx.map((n, i) => pad(String(i === 1 ? n : n - 1), COL)).join("")));
+  console.log(bold(row("side effects executed", fx.map(String))));
+  console.log(dim(row("  ...by attackers", fx.map((n, i) => String(i === 1 ? n : n - 1)))));
   console.log("");
   console.log(yellow("UA list trusts a header anyone can type. IP list depends on where"));
   console.log(yellow("the attacker sits. WBA checks a signature + nonce: only the real bot"));

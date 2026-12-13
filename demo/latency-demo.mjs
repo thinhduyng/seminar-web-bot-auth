@@ -31,12 +31,13 @@ await runDemo(async () => {
   }
   await pause();
   const base = res[0].p95_ms;
+  const fmt = (x) => (x < 0.01 ? x.toFixed(4) : x.toFixed(3));
   console.log("");
   console.log(bold(pad("Mechanism", 20) + pad("p50 ms", 10) + pad("p95 ms", 10) + pad("p99 ms", 10) + "p95 overhead"));
   console.log(dim("-".repeat(64)));
   for (const r of res) {
-    const ov = r === res[0] ? "-" : `+${(r.p95_ms - base).toFixed(3)} ms`;
-    console.log(pad(r.label, 20) + pad(r.p50_ms.toFixed(3), 10) + pad(r.p95_ms.toFixed(3), 10) + pad(r.p99_ms.toFixed(3), 10) + ov);
+    const ov = r === res[0] ? "-" : `+${fmt(r.p95_ms - base)} ms`;
+    console.log(pad(r.label, 20) + pad(fmt(r.p50_ms), 10) + pad(fmt(r.p95_ms), 10) + pad(fmt(r.p99_ms), 10) + ov);
   }
   console.log("");
   console.log(yellow("Quick numbers for illustration; official numbers: see REPORT.md"));
