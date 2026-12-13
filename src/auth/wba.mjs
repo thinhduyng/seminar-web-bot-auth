@@ -25,7 +25,7 @@ export async function createAuth({
   const trusted = new Set(trustedDirectories);
   const store = await createNonceStore(nonceStore);
   // The lab directories use a self-signed cert: trust exactly that cert, keep connections alive.
-  const dispatcher = new Agent({ connect: { ca: tlsMaterial().cert }, keepAliveTimeout: 60_000, connections: 16 });
+  const dispatcher = new Agent({ connect: { ca: tlsMaterial().cert }, keepAliveTimeout: 60_000, connections: 128 });
   const cache = new Map(); // dirUri -> { expiresAt, verifiers: Map<keyid, Promise<verifier>> } | Promise
 
   async function fetchJwks(dirUri) {

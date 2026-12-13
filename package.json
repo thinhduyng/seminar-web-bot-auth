@@ -4,7 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "demo:setup": "node demo/setup.mjs",
+    "demo:headers": "node demo/show-headers.mjs",
+    "demo:security": "node demo/security-demo.mjs",
+    "demo:latency": "node demo/latency-demo.mjs",
+    "demo:all": "node demo/setup.mjs && node demo/show-headers.mjs && node demo/security-demo.mjs && node demo/latency-demo.mjs",
+    "lab": "./src/run-all.sh",
+    "test": "node --test test/m1.test.mjs test/m2.test.mjs"
   },
   "keywords": [],
   "author": "",
@@ -12,10 +18,12 @@
   "type": "module",
   "dependencies": {
     "fastify": "5.12.9",
-    "hdr-histogram-js": "3.0.1",
     "redis": "6.4.0",
     "selfsigned": "5.5.0",
     "undici": "8.14.1",
     "web-bot-auth": "0.3.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

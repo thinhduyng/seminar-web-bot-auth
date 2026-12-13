@@ -1,0 +1,27 @@
+cpu plan: server CPUs 0,2 / client CPUs 4,6 / directories CPU 8 (each on a distinct physical core; SMT siblings left idle)
+calibrate B0 R=200: client p99=0.30 ms err=0 achieved=200 -> ok
+calibrate B0 R=500: client p99=0.24 ms err=0 achieved=500 -> ok
+calibrate B0 R=1000: client p99=0.24 ms err=0 achieved=1000 -> ok
+calibrate B0 R=2000: client p99=0.36 ms err=0 achieved=2000 -> ok
+calibrate B0 R=4000: client p99=0.74 ms err=0 achieved=4000 -> ok
+calibrate B0 R=8000: client p99=1.51 ms err=0 achieved=8000 -> ok
+calibrate B0 R=12000: client p99=2.52 ms err=0 achieved=12000 -> ok
+calibrate B0 R=16000: client p99=6.20 ms err=0 achieved=16000 -> ok
+calibrate B0 R=24000: client p99=6.27 ms err=0 achieved=24000 -> ok
+calibrate B0 R=32000: client p99=123.23 ms err=0 achieved=32000 -> FAIL
+calibrate B0 R=28000: client p99=152.57 ms err=0 achieved=28000 -> FAIL
+calibrate B0 R=26000: client p99=16.41 ms err=0 achieved=25989 -> ok
+calibrate B0 R=27000: client p99=10.38 ms err=0 achieved=27000 -> ok
+calibrate W1 R=500: client p99=1.36 ms err=0 achieved=500 -> ok
+calibrate W1 R=1000: client p99=1.24 ms err=0 achieved=1000 -> ok
+calibrate W1 R=2000: client p99=1.31 ms err=0 achieved=2000 -> ok
+calibrate W1 R=3000: client p99=1.33 ms err=0 achieved=3000 -> ok
+calibrate W1 R=4000: client p99=6.44 ms err=0 achieved=4000 -> ok
+calibrate W1 R=5000: client p99=5.56 ms err=0 achieved=5000 -> ok
+calibrate W1 R=6000: client p99=2.53 ms err=0 achieved=6000 -> ok
+calibrate W1 R=8000: client p99=10.74 ms err=0 achieved=8000 -> ok
+calibrate W1 R=10000: client p99=127.89 ms err=0 achieved=9874 -> FAIL
+calibrate W1 R=9000: client p99=11.31 ms err=0 achieved=9000 -> ok
+calibrate W1 R=9500: client p99=13.18 ms err=0 achieved=9499 -> ok
+calibrate W1 R=9800: client p99=193.67 ms err=0 achieved=9740 -> FAIL
+{"R_sat_B0":28000,"R_sat_B0_censored":false,"R_sat_W1":9800,"R_sat_W1_censored":false,"R_std_plan":14000,"R_std":4900,"R_sat_ref":9800,"cpu_plan":"server CPUs 0,2 / client CPUs 4,6 / directories CPU 8 (each on a distinct physical core; SMT siblings left idle)","timestamp":"2026-12-13T10:39:43.454Z"}

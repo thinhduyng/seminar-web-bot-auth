@@ -1,5 +1,6 @@
 // Process + HTTP helpers shared by correctness, loadgen, bench and the demos.
 import { fork, execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -107,9 +108,26 @@ export function loopbackAliasWorks(addr = "127.0.0.2") {
   });
 }
 
+// One logical CPU per physical core (Linux sysfs), so SMT siblings are never shared.
+function physicalCores() {
+  const seen = new Set(), firsts = [];
+  for (let c = 0; c < os.cpus().length; c++) {
+    let sib;
+    try { sib = readFileSync(`/sys/devices/system/cpu/cpu${c}/topology/thread_siblings_list`, "utf8").trim(); } catch { return null; }
+    if (!seen.has(sib)) { seen.add(sib); firsts.push(c); }
+  }
+  return firsts;
+}
+
 export function cpuPlan() {
   const n = os.cpus().length;
   if (!canPin() || n < 2) return { server: null, client: null, dirs: null, note: "no pinning" };
+  const phys = physicalCores();
+  if (phys && phys.length >= 5 && phys.length < n) {
+    const [a, b, c, d, e] = phys;
+    return { server: `${a},${b}`, client: `${c},${d}`, dirs: `${e}`, redis: `${phys[5] ?? e}`,
+      note: `server CPUs ${a},${b} / client CPUs ${c},${d} / directories CPU ${e} (each on a distinct physical core; SMT siblings left idle)` };
+  }
   if (n >= 6) return { server: "0,1", client: "2,3", dirs: "4", note: "server cores 0-1, client cores 2-3, directories core 4" };
   if (n >= 4) return { server: "0,1", client: "2,3", dirs: "2,3", note: "server cores 0-1, client cores 2-3" };
   return { server: "0", client: "1", dirs: "1", note: "server core 0, client core 1" };

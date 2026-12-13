@@ -1,0 +1,11 @@
+{
+  "R_sat_B0": 28000,
+  "R_sat_B0_censored": false,
+  "R_sat_W1": 9800,
+  "R_sat_W1_censored": false,
+  "R_std_plan": 14000,
+  "R_std": 4900,
+  "R_sat_ref": 9800,
+  "cpu_plan": "server CPUs 0,2 / client CPUs 4,6 / directories CPU 8 (each on a distinct physical core; SMT siblings left idle)",
+  "timestamp": "2026-12-13T10:39:43.454Z"
+}
