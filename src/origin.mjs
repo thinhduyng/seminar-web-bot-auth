@@ -95,6 +95,6 @@ if (isMain(import.meta.url)) {
   const stop = async () => { await srv.close(); process.exit(0); };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
-  if (process.send) process.send("ready");
+  if (process.send) { process.on("disconnect", stop); process.send("ready"); }
   else console.log("origin ready");
 }
