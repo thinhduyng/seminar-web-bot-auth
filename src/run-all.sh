@@ -45,7 +45,7 @@ cleanup() { [ "$REDIS_STARTED" = 1 ] && docker rm -f wba-redis >/dev/null 2>&1 |
 trap cleanup EXIT
 
 step "M1/M2 tests"
-node --test test/m1.test.mjs test/m2.test.mjs
+node --test --test-concurrency=1 test/m1.test.mjs test/m2.test.mjs
 
 step "environment"
 node src/env.mjs >/dev/null

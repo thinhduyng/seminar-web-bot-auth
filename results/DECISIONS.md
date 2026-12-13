@@ -47,3 +47,17 @@ Ghi theo thứ tự thời gian. Mỗi mục: quyết định, lý do.
 - **Quyết định (an toàn hơn):** R chuẩn = 50% × min(R_sat(B0), R_sat(W1)) = **4.900 req/s**, dùng cho mọi cấu hình B0–W6. Như vậy mọi cơ chế đều được đo ở cùng một tải vừa phải mà cơ chế nặng nhất vẫn chịu được.
 - Ladder (LAD) dùng 25/50/75/90% của `R_sat_ref` = 9.800, tức 2.400 / 4.900 / 7.300 / 8.800 req/s, cho B1 và W1. Mức 90% gần ngưỡng bão hòa của W1, đây là chủ ý để thấy đuôi latency tăng.
 - Dispatcher fetch directory của origin: tăng từ 16 lên 128 kết nối trước khi chạy ma trận. Với `KEY_CACHE=cold` và `DIR_DELAY_MS=20`, 16 kết nối chỉ cho tối đa ~800 fetch/s. Khi đó giới hạn đến từ cấu hình của chính lab chứ không phải từ thiết kế.
+
+## Kết quả kiểm tra M7 (tái lập)
+- Chạy lại B1 và W1 một lần sau toàn bộ ma trận. Kết quả: B1 p95 0,0038 ms so với median 0,0057 ms (−34,1%), W1 p95 0,413 ms so với median 0,494 ms (−16,5%). **Cả hai đều UNSTABLE** theo ngưỡng 15% của plan, và REPORT ghi lại cả hai giá trị. Không bỏ hay chạy lại để "làm đẹp" số.
+- Chẩn đoán (từ `latency_raw/`): p50 của W1 rất ổn định (0,159–0,165 ms), còn p95 nằm trên phần đuôi do các request xen kẽ trên event loop. Tỷ lệ request có `t_auth > 0,25 ms` dao động từ 6,8% đến 14,1% giữa các lần chạy. Ladder ở 8.800 req/s cho p50 *thấp hơn* ở 7.300 req/s, gợi ý rằng governor `powersave` nâng xung nhịp khi tải cao. Đây là giả thuyết, chưa kiểm chứng (cần root).
+
+## Demo (mục 10)
+- Demo 1 chạy 4 origin song song trên các cặp cổng 8080/9090, 8180/9190, 8280/9290 và 8380/9390, và gửi cùng một request tới cả 4 cùng lúc. Cột "IP:outside*" dùng `IP_INCLUDE_LOOPBACK=false` (allowlist không chứa 127.0.0.1) để mô phỏng attacker ở ngoài. Ở dòng request hợp lệ, cột này hiển thị kết quả của origin có allowlist chứa egress của bot, và không gửi request lần hai.
+- Thêm cột "IP:shared" (không có trong plan 10.3) để demo thể hiện đúng điểm yếu chính của IP allowlist, khớp với Thí nghiệm A.
+- `demo/run.mjs` kiểm tra phiên bản Node và các dependency **trước** khi import bất cứ module nào. Nhờ vậy khi chưa `npm install`, người dùng thấy lỗi 1 dòng kèm gợi ý thay vì stack trace.
+- M8: `git archive` ra thư mục sạch, rồi `npm install && npm run demo:all`: chạy xong trong 43 s, exit 0. Bảng Demo 1 giống hệt giữa hai lần chạy và khớp `correctness_summary.csv`.
+
+## run-all.sh
+- `node --test` mặc định chạy các file test **song song**, nên M1 và M2 tranh nhau cổng của directory. Đã thêm `--test-concurrency=1`. `run-all.sh` đã được chạy thử end-to-end trên một bản sao (giữ kết quả benchmark cũ nên bỏ qua các lần đo đã có): exit 0, Thí nghiệm A tái lập giống hệt, 43/43 kiểm tra PASS.
+- Redis container `wba-redis` được tạo thủ công trong lần chạy này và đã được dừng và xóa khi xong. `run-all.sh` tự tạo và tự xóa container nếu chính nó khởi động container đó.
