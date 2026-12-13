@@ -1,0 +1,21 @@
+{
+  "name": "wba-lab",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "fastify": "5.12.9",
+    "hdr-histogram-js": "3.0.1",
+    "redis": "6.4.0",
+    "selfsigned": "5.5.0",
+    "undici": "8.14.1",
+    "web-bot-auth": "0.3.0"
+  }
+}
