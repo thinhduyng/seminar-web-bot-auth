@@ -4,11 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "demo:setup": "node demo/setup.mjs",
-    "demo:headers": "node demo/show-headers.mjs",
-    "demo:security": "node demo/security-demo.mjs",
-    "demo:latency": "node demo/latency-demo.mjs",
-    "demo:all": "node demo/setup.mjs && node demo/show-headers.mjs && node demo/security-demo.mjs && node demo/latency-demo.mjs",
+    "demo:setup": "node demo/run.mjs setup",
+    "demo:headers": "node demo/run.mjs headers",
+    "demo:security": "node demo/run.mjs security",
+    "demo:latency": "node demo/run.mjs latency",
+    "demo:all": "node demo/run.mjs all",
     "lab": "./src/run-all.sh",
     "test": "node --test test/m1.test.mjs test/m2.test.mjs"
   },
