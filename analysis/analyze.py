@@ -67,7 +67,14 @@ def md_table(df):
 
 
 def f3(x):
-    return "N/A" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x:.3f}"
+    """ms with 3 decimals, or 2 significant digits for sub-10-microsecond values."""
+    if x is None or (isinstance(x, float) and np.isnan(x)):
+        return "N/A"
+    return f"{x:.2g}" if abs(x) < 0.01 else f"{x:.3f}"
+
+
+def fpct(x):
+    return f"+{x:,.0f}%"
 
 
 # ---------------------------------------------------------------- Experiment A
@@ -165,14 +172,17 @@ def latency():
         "Config": [CONFIG_LABEL[c] for c in tab.index],
         "R (req/s)": tab.rate.astype(int),
         "n (median)": tab.n_median.astype(int),
-        "p50 ms": tab.p50.map(f3), "p95 ms (median [min–max] of 3)": [f"{tab.loc[c, 'p95']:.3f} [{tab.loc[c, 'p95_min']:.3f}–{tab.loc[c, 'p95_max']:.3f}]" for c in tab.index],
+        "achieved req/s": tab.achieved_rps.map(lambda x: f"{x:,.0f}"),
+        "p50 ms": tab.p50.map(f3), "p95 ms (median [min–max] of 3)": [f"{f3(tab.loc[c, 'p95'])} [{f3(tab.loc[c, 'p95_min'])}–{f3(tab.loc[c, 'p95_max'])}]" for c in tab.index],
         "p99 ms": tab.p99.map(f3), "mean ms": tab["mean"].map(f3), "max ms": tab["max"].map(lambda x: f"{x:.2f}"),
-        "p95 overhead vs B0": [f"+{tab.loc[c, 'p95_overhead_ms']:.3f} ms" if c != "B0" else "—" for c in tab.index],
+        "p95 overhead vs B0": [f"+{f3(tab.loc[c, 'p95_overhead_ms'])} ms ({fpct(tab.loc[c, 'p95_overhead_pct'])})" if c != "B0" else "—" for c in tab.index],
         "client p95 / p99 ms": [f"{tab.loc[c, 'client_p95']:.2f} / {tab.loc[c, 'client_p99']:.2f}" for c in tab.index],
         "errors": [f"{int(tab.loc[c, 'errors_total'])}/{int(tab.loc[c, 'sent_total'])}" for c in tab.index],
     })
     with open(os.path.join(RES, "latency_table.md"), "w") as fh:
-        fh.write("Server-side t_auth (ms). Median across 3 runs; max = largest single sample across runs. W6 rows are reject-path traffic (expected 403s are not errors).\n\n")
+        fh.write("Server-side t_auth (ms). Median across 3 runs; max = largest single sample across runs. W6 rows are reject-path traffic (expected 403s are not errors). "
+                 "Overhead % is relative to B0's p95, which is ~0.1 µs, so the % values are huge and not meaningful on their own; read the ms column. "
+                 "A config whose client p99 is far above the others could not keep up with R (requests queued at the client).\n\n")
         fh.write(md_table(mdt))
     return lat, tab
 
@@ -235,11 +245,13 @@ def fig1(agg):
         vals = [a.loc[(m, pos), "pct"] if (m, pos) in a.index else np.nan for m in mechs]
         bars = ax.bar(x + (i - 0.5) * (w + 0.02), vals, w, color=col, label=lab)
         label_bars(ax, bars, lambda v: f"{v:.1f}%")
-    ax.set_xticks(x, [MECH_LABEL[m].replace(" (", "\n(") for m in mechs], fontsize=8)
+    short = {"ua": "UA allowlist", "ip": "IP allowlist", "ip-xff-misconfig": "IP allowlist\n+ trusts XFF\n(misconfig)",
+             "wba-nonce-off": "Web Bot Auth\nnonce off", "wba-nonce-memory": "Web Bot Auth\nnonce memory", "wba-nonce-redis": "Web Bot Auth\nnonce redis"}
+    ax.set_xticks(x, [short[m] for m in mechs], fontsize=8)
     ax.set_ylabel("% spoofed requests rejected (S1–S9)")
-    ax.set_ylim(0, 112)
-    ax.legend(loc="upper left", ncols=2, fontsize=8)
-    ax.set_title("Security efficacy: spoofed requests rejected before the side effect", loc="left", fontsize=11, color=TEXT)
+    ax.set_ylim(0, 110)
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncols=2, fontsize=8)
+    ax.set_title("Security efficacy: spoofed requests rejected before the side effect", loc="left", fontsize=11, color=TEXT, pad=24)
     fig.savefig(os.path.join(RES, "fig1_rejection.png"))
     plt.close(fig)
 
@@ -252,7 +264,7 @@ def fig2(tab):
     for i, (k, col) in enumerate(zip(["p50", "p95", "p99"], SEQ_BLUE)):
         vals = [tab.loc[c, k] for c in cfgs]
         bars = ax.bar(x + (i - 1) * (w + 0.02), vals, w, color=col, label=k)
-        label_bars(ax, bars, lambda v: f"{v:.3f}" if v >= 0.001 else f"{v * 1000:.1f}µs")
+        label_bars(ax, bars, lambda v: f"{v:.3f}" if v >= 0.01 else f"{v * 1000:.1f}µs")
     ax.set_yscale("log")
     ax.set_xticks(x, [CONFIG_LABEL[c].replace(" (", "\n(").replace(", ", "\n", 1) for c in cfgs], fontsize=8)
     ax.set_ylabel("server-side t_auth (ms, log scale)")
@@ -298,10 +310,20 @@ def fig4(tab):
     x = np.arange(len(cfgs))
     vals = tab.loc[cfgs, "p95"].to_numpy()
     err = np.vstack([vals - tab.loc[cfgs, "p95_min"].to_numpy(), tab.loc[cfgs, "p95_max"].to_numpy() - vals])
-    bars = ax.bar(x, vals, 0.6, color=C["aqua"], yerr=err, ecolor=TEXT2, capsize=3)
-    label_bars(ax, bars, lambda v: f"{v:.3f}")
+    ax.bar(x, vals, 0.6, color=C["aqua"], yerr=err, ecolor=TEXT2, capsize=3)
+    tops = tab.loc[cfgs, "p95_max"].to_numpy()
+    for xi, v, t in zip(x, vals, tops):
+        ax.annotate(f"{v:.3f}", (xi, t), xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=7.5, color=TEXT)
     ax.set_yscale("log")
-    ax.set_xticks(x, [CONFIG_LABEL[c].replace("WBA, ", "").replace("W6 reject path: ", "W6 reject:\n").replace(", ", "\n") for c in cfgs], fontsize=7)
+    ax.set_ylim(top=max(tops) * 4)
+    short = {"W1": "W1\nbaseline", "W2": "W2\nnonce off", "W3": "W3\nnonce redis", "W4-cold-0ms": "W4 cold\n+0 ms",
+             "W4-cold-20ms": "W4 cold\n+20 ms *", "W5": "W5\nRSA-PSS", "W6-S3": "W6 reject\nS3 bad sig",
+             "W6-S4": "W6 reject\nS4 unk. key", "W6-S6": "W6 reject\nS6 expired"}
+    ax.set_xticks(x, [short[c] for c in cfgs], fontsize=7.5)
+    if "W4-cold-20ms" in cfgs:
+        r = tab.loc["W4-cold-20ms"]
+        fig.text(0.01, -0.04, f"* could not sustain R: achieved {r.achieved_rps:,.0f} of {int(r.rate):,} req/s; client p99 {r.client_p99 / 1000:.1f} s (queued at the client).",
+                 fontsize=7.5, color=TEXT2)
     ax.set_ylabel("p95 t_auth (ms, log scale)")
     ax.set_title("Web Bot Auth p95 by factor (median, whiskers = min–max of 3 runs)", loc="left", fontsize=11, color=TEXT)
     fig.savefig(os.path.join(RES, "fig4_factors.png"))
@@ -314,6 +336,8 @@ def fig5(ld):
     fig, ax = plt.subplots(figsize=(8, 3.8))
     for c in ["B1", "W1"]:
         d = ld[ld.config == c].sort_values("rate")
+        if d.empty:
+            continue
         ax.errorbar(d.rate, d.p95, yerr=[d.p95 - d.p95_min, d.p95_max - d.p95], marker="o", ms=6, lw=2, capsize=3,
                     color=ENTITY_COLOR[c], label=CONFIG_LABEL[c])
         last = d.iloc[-1]
@@ -359,11 +383,11 @@ def main_table(agg, legit, tab):
         "% spoofed rejected (attacker on shared egress)": df._s,
         "Legit accepted %": df._l,
         "p50 (ms)": df.p50_ms.map(f3),
-        "**p95 verification latency (ms)**": df.p95_ms.map(lambda x: f"**{x:.3f}**" if not np.isnan(x) else "N/A"),
+        "**p95 verification latency (ms)**": df.p95_ms.map(lambda x: f"**{f3(x)}**" if not np.isnan(x) else "N/A"),
         "p99 (ms)": df.p99_ms.map(f3),
-        "p95 overhead vs none (ms)": [f"+{r.p95_overhead_ms:.3f}" if not np.isnan(r.p95_overhead_ms) else "N/A" for r in df.itertuples()],
+        "p95 overhead vs none (ms)": [f"+{f3(r.p95_overhead_ms)}" if not np.isnan(r.p95_overhead_ms) else "N/A" for r in df.itertuples()],
     })
-    note = (f"Baseline `none` (B0): p50 {b0.p50:.4f} ms, p95 {b0.p95:.4f} ms, p99 {b0.p99:.4f} ms. "
+    note = (f"Baseline `none` (B0): p50 {f3(b0.p50)} ms, p95 {f3(b0.p95)} ms, p99 {f3(b0.p99)} ms. "
             f"Load: open-loop {int(b0.rate)} req/s, 30 s × 3 runs per config, server-side timing; latency = median of 3 runs. "
             "Rejection: 9 spoof scenarios × 100 attempts per cell; 'rejected' = protected side effect did not run.\n")
     with open(os.path.join(RES, "main_table.md"), "w") as fh:
@@ -382,7 +406,7 @@ def answer_en(df):
         f"{w1.rejected_outside_pct:.0f}% / {w1.rejected_shared_pct:.0f}% regardless of attacker position "
         f"({w2.rejected_outside_pct:.1f}% without the nonce cache, because replays passed), with 100% of legitimate signed requests accepted. "
         f"The cost is a p95 server-side verification latency of {w1.p95_ms:.3f} ms (+{w1.p95_overhead_ms:.3f} ms over no check), "
-        f"versus {ua.p95_ms:.3f} ms for the UA allowlist and {ip.p95_ms:.3f} ms for the IP allowlist.\n"
+        f"versus {f3(ua.p95_ms)} ms for the UA allowlist and {f3(ip.p95_ms)} ms for the IP allowlist.\n"
     )
 
 
