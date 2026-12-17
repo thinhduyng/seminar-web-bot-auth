@@ -16,11 +16,13 @@ test("M4: B0 runs have < 1% errors and n ≈ R × 30", () => {
   }
 });
 
-test("M5: every config has 3 runs", () => {
+test("M5: every config has the same number of runs (at least 3)", () => {
   const count = {};
   for (const r of rows.filter((r) => r.phase === "core" || r.phase === "ext")) count[r.config] = (count[r.config] ?? 0) + 1;
-  for (const c of ["B0", "B1", "B2", "W1"]) assert.equal(count[c], 3, c);
-  for (const [c, n] of Object.entries(count)) assert.equal(n, 3, c);
+  const runs = count.B0;
+  assert.ok(runs >= 3, `B0 has ${runs} runs`);
+  for (const c of ["B0", "B1", "B2", "W1"]) assert.equal(count[c], runs, c);
+  for (const [c, n] of Object.entries(count)) assert.equal(n, runs, c);
 });
 
 test("raw samples exist for CORE runs", () => {

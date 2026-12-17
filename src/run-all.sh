@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
-# Runs the whole pipeline in order. Usage: ./src/run-all.sh [--core-only] [--fresh]
-#   --core-only  skip EXT configs, ladder (CORE + M7 repro only)
-#   --fresh      delete previous latency results first (otherwise finished runs are skipped)
+# Runs the whole pipeline in order. Usage: ./src/run-all.sh [--core-only] [--fresh] [--keep-calibration]
+#   --core-only         skip EXT configs, ladder (CORE + M7 repro only)
+#   --fresh             delete previous latency results first (otherwise finished runs are skipped)
+#   --keep-calibration  with --fresh: keep results/calibration.* so the same load R is reused
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-CORE_ONLY=0; FRESH=0
+CORE_ONLY=0; FRESH=0; KEEP_CAL=0
 for a in "$@"; do
   case "$a" in
     --core-only) CORE_ONLY=1 ;;
     --fresh) FRESH=1 ;;
+    --keep-calibration) KEEP_CAL=1 ;;
   esac
 done
 
@@ -57,7 +59,10 @@ node --test test/m3.test.mjs
 step "micro-benchmark"
 if command -v taskset >/dev/null; then taskset -c 0 node src/microbench.mjs; else node src/microbench.mjs; fi
 
-if [ "$FRESH" = 1 ]; then rm -f results/latency_summary.csv results/calibration.json results/calibration.csv; rm -rf results/latency_raw; fi
+if [ "$FRESH" = 1 ]; then
+  rm -f results/latency_summary.csv; rm -rf results/latency_raw
+  [ "$KEEP_CAL" = 1 ] || rm -f results/calibration.json results/calibration.csv
+fi
 
 step "Experiment B: latency"
 [ -f results/calibration.json ] || node src/bench.mjs calibrate

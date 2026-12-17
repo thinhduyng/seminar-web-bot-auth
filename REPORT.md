@@ -124,4 +124,4 @@ npm install
 ./src/run-all.sh          # toàn bộ: test M1–M3, Thí nghiệm A, micro-benchmark, calibration, CORE + EXT + ladder + M7, phân tích
 ./src/run-all.sh --core-only   # chỉ phần CORE (~20 phút)
 ```
-Yêu cầu: Linux, Node ≥ 22. Python 3 (script tự tạo venv). Docker là tùy chọn, chỉ cần cho các cấu hình Redis; không có Docker thì các cấu hình này được đánh dấu N/A. Các lần đo đã chạy xong sẽ được bỏ qua; thêm `--fresh` để đo lại từ đầu. Demo cho video: xem `demo/DEMO.md`.
+Yêu cầu: Linux, Node ≥ 22.19. Python 3 (script tự tạo venv). Docker là tùy chọn, chỉ cần cho các cấu hình Redis; không có Docker thì các cấu hình này được đánh dấu N/A. Các lần đo đã chạy xong sẽ được bỏ qua; thêm `--fresh` để đo lại từ đầu. Demo cho video: xem `demo/DEMO.md`.

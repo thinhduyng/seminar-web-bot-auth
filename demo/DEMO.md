@@ -4,7 +4,7 @@ Tài liệu dành cho thành viên quay video (≤ 15 phút). Demo chạy hoàn 
 
 ## 1. Yêu cầu máy
 
-- **Node.js ≥ 22** (kiểm tra bằng `node -v`). Windows, macOS và Linux đều được.
+- **Node.js ≥ 22.19** (kiểm tra bằng `node -v`). Windows, macOS và Linux đều được.
 - Các cổng phải còn trống: `8080–8082`, `8180`, `8280`, `8380`, `9090`, `9190`, `9290`, `9390`.
 - Không cần Internet, trừ lúc chạy `npm install`.
 
@@ -138,7 +138,7 @@ Lưu ý: ở 300 req/s, WBA thường cho khoảng 0,5–0,6 ms, cao hơn số c
 | Triệu chứng | Cách sửa |
 |---|---|
 | `ERROR: port(s) 8080 already in use` | Có một demo hoặc server khác đang chạy. Đóng nó, hoặc chờ vài giây rồi chạy lại. Trên Linux/macOS, xem tiến trình đang chiếm cổng bằng `lsof -i :8080`. Trên Windows: `netstat -ano \| findstr :8080`. |
-| `ERROR: Node 18.x is too old` | Cài Node.js 22 trở lên từ https://nodejs.org, mở lại terminal rồi chạy `node -v`. |
+| `ERROR: Node 18.x is too old` | Cài Node.js 22.19 trở lên từ https://nodejs.org, mở lại terminal rồi chạy `node -v`. |
 | `ERROR: dependency 'fastify' is not installed` | Chưa chạy `npm install` trong thư mục `wba-lab/`. |
 | Windows PowerShell báo lỗi khi chạy `npm` (*running scripts is disabled*) | Dùng **Command Prompt** (`cmd`), hoặc chạy `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` một lần. |
 | Windows: chữ có ký tự lạ như `[1;32m` thay vì màu | Dùng **Windows Terminal** (mặc định trên Windows 11), hoặc tắt màu bằng `set NO_COLOR=1` (cmd) / `$env:NO_COLOR=1` (PowerShell). |

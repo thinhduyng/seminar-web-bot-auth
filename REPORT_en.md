@@ -124,4 +124,4 @@ npm install
 ./src/run-all.sh          # everything: M1–M3 tests, Experiment A, micro-benchmark, calibration, CORE + EXT + ladder + M7, analysis
 ./src/run-all.sh --core-only   # CORE only (~20 minutes)
 ```
-Requirements: Linux, Node ≥ 22. Python 3 (the script creates its own venv). Docker is optional and only needed for the Redis configurations; without Docker those configurations are marked N/A. Measurements that already finished are skipped; add `--fresh` to re-measure from scratch. Video demo: see `demo/DEMO.md`.
+Requirements: Linux, Node ≥ 22.19. Python 3 (the script creates its own venv). Docker is optional and only needed for the Redis configurations; without Docker those configurations are marked N/A. Measurements that already finished are skipped; add `--fresh` to re-measure from scratch. Video demo: see `demo/DEMO.md`.

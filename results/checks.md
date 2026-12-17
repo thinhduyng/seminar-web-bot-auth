@@ -46,7 +46,7 @@
 
 Reproducibility (M7): one extra run of B1 and W1 vs the median of the 3 main runs.
 
-| config | p95_median_3runs_ms | p95_rerun_ms | deviation_pct | status |
-|---|---|---|---|---|
-| B1 | 0.0057 | 0.0038 | -34.1 | UNSTABLE |
-| W1 | 0.4942 | 0.4127 | -16.5 | UNSTABLE |
+| config | main_runs | p95_median_main_ms | p95_rerun_ms | deviation_pct | status |
+|---|---|---|---|---|---|
+| B1 | 3 | 0.0057 | 0.0038 | -34.1 | UNSTABLE |
+| W1 | 3 | 0.4942 | 0.4127 | -16.5 | UNSTABLE |

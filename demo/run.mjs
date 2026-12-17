@@ -14,7 +14,8 @@ function fail(msg, hint) {
   process.exit(1);
 }
 
-if (Number(process.versions.node.split(".")[0]) < 22) fail(`Node ${process.versions.node} is too old`, "install Node.js 22 or newer (https://nodejs.org)");
+const [nodeMajor, nodeMinor] = process.versions.node.split(".").map(Number);
+if (nodeMajor < 22 || (nodeMajor === 22 && nodeMinor < 19)) fail(`Node ${process.versions.node} is too old`, "install Node.js 22.19 or newer (https://nodejs.org)");
 for (const dep of ["fastify", "undici", "web-bot-auth", "selfsigned"]) {
   if (!existsSync(path.join(here, "..", "node_modules", dep, "package.json"))) fail(`dependency '${dep}' is not installed`, "run `npm install` in the wba-lab folder");
 }

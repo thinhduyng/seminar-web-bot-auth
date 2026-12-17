@@ -142,6 +142,13 @@ def correctness():
 
 
 # ---------------------------------------------------------------- Experiment B
+RUNS = {"n": 0, "duration": 0}  # filled in by latency(): repetitions per config and measured seconds per run
+
+
+def runs_label():
+    return f"{RUNS['n']} runs"
+
+
 def latency():
     lat = pd.read_csv(os.path.join(RES, "latency_summary.csv"))
     main = lat[lat.phase.isin(["core", "ext"])]
@@ -159,8 +166,11 @@ def latency():
     order = [c for c in CONFIG_LABEL if c in tab.index]
     tab = tab.loc[order]
     tab.to_csv(os.path.join(RES, "latency_table.csv"))
+    RUNS["n"] = int(tab.reps.max())
+    RUNS["duration"] = int(round(float((main.n / main.rate).median())))
     for c in tab.index:
-        check(f"{c}: 3 repetitions", int(tab.loc[c, "reps"]) >= 3, f"{int(tab.loc[c, 'reps'])} reps")
+        reps = int(tab.loc[c, "reps"])
+        check(f"{c}: {RUNS['n']} repetitions", reps >= 3 and reps == RUNS["n"], f"{reps} reps")
         err = tab.loc[c, "errors_total"] / tab.loc[c, "sent_total"]
         check(f"{c}: errors < 1%", err < 0.01, f"{100 * err:.3f}%")
     core = [c for c in ["B0", "B1", "B2", "W1"] if c in tab.index]
@@ -173,14 +183,14 @@ def latency():
         "R (req/s)": tab.rate.astype(int),
         "n (median)": tab.n_median.astype(int),
         "achieved req/s": tab.achieved_rps.map(lambda x: f"{x:,.0f}"),
-        "p50 ms": tab.p50.map(f3), "p95 ms (median [min–max] of 3)": [f"{f3(tab.loc[c, 'p95'])} [{f3(tab.loc[c, 'p95_min'])}–{f3(tab.loc[c, 'p95_max'])}]" for c in tab.index],
+        "p50 ms": tab.p50.map(f3), f"p95 ms (median [min–max] of {RUNS['n']})": [f"{f3(tab.loc[c, 'p95'])} [{f3(tab.loc[c, 'p95_min'])}–{f3(tab.loc[c, 'p95_max'])}]" for c in tab.index],
         "p99 ms": tab.p99.map(f3), "mean ms": tab["mean"].map(f3), "max ms": tab["max"].map(lambda x: f"{x:.2f}"),
         "p95 overhead vs B0": [f"+{f3(tab.loc[c, 'p95_overhead_ms'])} ms ({fpct(tab.loc[c, 'p95_overhead_pct'])})" if c != "B0" else "—" for c in tab.index],
         "client p95 / p99 ms": [f"{tab.loc[c, 'client_p95']:.2f} / {tab.loc[c, 'client_p99']:.2f}" for c in tab.index],
         "errors": [f"{int(tab.loc[c, 'errors_total'])}/{int(tab.loc[c, 'sent_total'])}" for c in tab.index],
     })
     with open(os.path.join(RES, "latency_table.md"), "w") as fh:
-        fh.write("Server-side t_auth (ms). Median across 3 runs; max = largest single sample across runs. W6 rows are reject-path traffic (expected 403s are not errors). "
+        fh.write(f"Server-side t_auth (ms). Median across {runs_label()}; max = largest single sample across runs. W6 rows are reject-path traffic (expected 403s are not errors). "
                  "Overhead % is relative to B0's p95, which is ~0.1 µs, so the % values are huge and not meaningful on their own; read the ms column. "
                  "A config whose client p99 is far above the others could not keep up with R (requests queued at the client).\n\n")
         fh.write(md_table(mdt))
@@ -196,7 +206,7 @@ def repro(lat, tab):
             continue
         new, med = float(r.p95_ms.iloc[-1]), float(tab.loc[c, "p95"])
         dev = 100 * (new - med) / med
-        rows.append({"config": c, "p95_median_3runs_ms": round(med, 4), "p95_rerun_ms": round(new, 4), "deviation_pct": round(dev, 1),
+        rows.append({"config": c, "main_runs": RUNS["n"], "p95_median_main_ms": round(med, 4), "p95_rerun_ms": round(new, 4), "deviation_pct": round(dev, 1),
                      "status": "UNSTABLE" if abs(dev) > 15 else "stable"})
     df = pd.DataFrame(rows)
     df.to_csv(os.path.join(RES, "repro_check.csv"), index=False)
@@ -269,7 +279,7 @@ def fig2(tab):
     ax.set_xticks(x, [CONFIG_LABEL[c].replace(" (", "\n(").replace(", ", "\n", 1) for c in cfgs], fontsize=8)
     ax.set_ylabel("server-side t_auth (ms, log scale)")
     ax.legend(loc="upper left", ncols=3)
-    ax.set_title(f"Verification latency at R = {int(tab.loc['B0', 'rate'])} req/s (median of 3 runs)", loc="left", fontsize=11, color=TEXT)
+    ax.set_title(f"Verification latency at R = {int(tab.loc['B0', 'rate'])} req/s (median of {runs_label()})", loc="left", fontsize=11, color=TEXT)
     fig.savefig(os.path.join(RES, "fig2_latency_pct.png"))
     plt.close(fig)
 
@@ -297,7 +307,7 @@ def fig3():
     ax.set_xlabel("server-side t_auth (ms, log scale)")
     ax.set_ylabel("CDF")
     ax.legend(loc="lower right", fontsize=7.5)
-    ax.set_title("CDF of verification time, all 3 runs pooled", loc="left", fontsize=11, color=TEXT)
+    ax.set_title(f"CDF of verification time, all {runs_label()} pooled", loc="left", fontsize=11, color=TEXT)
     fig.savefig(os.path.join(RES, "fig3_cdf.png"))
     plt.close(fig)
 
@@ -325,7 +335,7 @@ def fig4(tab):
         fig.text(0.01, -0.04, f"* could not sustain R: achieved {r.achieved_rps:,.0f} of {int(r.rate):,} req/s; client p99 {r.client_p99 / 1000:.1f} s (queued at the client).",
                  fontsize=7.5, color=TEXT2)
     ax.set_ylabel("p95 t_auth (ms, log scale)")
-    ax.set_title("Web Bot Auth p95 by factor (median, whiskers = min–max of 3 runs)", loc="left", fontsize=11, color=TEXT)
+    ax.set_title(f"Web Bot Auth p95 by factor (median, whiskers = min–max of {runs_label()})", loc="left", fontsize=11, color=TEXT)
     fig.savefig(os.path.join(RES, "fig4_factors.png"))
     plt.close(fig)
 
@@ -388,7 +398,7 @@ def main_table(agg, legit, tab):
         "p95 overhead vs none (ms)": [f"+{f3(r.p95_overhead_ms)}" if not np.isnan(r.p95_overhead_ms) else "N/A" for r in df.itertuples()],
     })
     note = (f"Baseline `none` (B0): p50 {f3(b0.p50)} ms, p95 {f3(b0.p95)} ms, p99 {f3(b0.p99)} ms. "
-            f"Load: open-loop {int(b0.rate)} req/s, 30 s × 3 runs per config, server-side timing; latency = median of 3 runs. "
+            f"Load: open-loop {int(b0.rate)} req/s, {RUNS['duration']} s × {RUNS['n']} runs per config, server-side timing; latency = median of {runs_label()}. "
             "Rejection: 9 spoof scenarios × 100 attempts per cell; 'rejected' = protected side effect did not run.\n")
     with open(os.path.join(RES, "main_table.md"), "w") as fh:
         fh.write(md_table(md))
@@ -438,7 +448,7 @@ def main():
     with open(os.path.join(RES, "checks.md"), "w") as fh:
         fh.write(md_table(pd.DataFrame(CHECKS, columns=["Check", "Result", "Detail"])))
         if not rp.empty:
-            fh.write("\nReproducibility (M7): one extra run of B1 and W1 vs the median of the 3 main runs.\n\n")
+            fh.write(f"\nReproducibility (M7): one extra run of B1 and W1 vs the median of the {RUNS['n']} main runs.\n\n")
             fh.write(md_table(rp))
     fails = [c for c in CHECKS if c[1] == "FAIL"]
     print(f"checks: {len(CHECKS) - len(fails)} pass, {len(fails)} fail")

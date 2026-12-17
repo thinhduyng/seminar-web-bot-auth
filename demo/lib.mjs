@@ -40,8 +40,8 @@ export function fail(msg, hint) {
 }
 
 export function checkNode() {
-  const major = Number(process.versions.node.split(".")[0]);
-  if (major < 22) fail(`Node ${process.versions.node} is too old`, "install Node.js 22 or newer (https://nodejs.org)");
+  const [major, minor] = process.versions.node.split(".").map(Number);
+  if (major < 22 || (major === 22 && minor < 19)) fail(`Node ${process.versions.node} is too old`, "install Node.js 22.19 or newer (https://nodejs.org)");
 }
 
 function portFree(port) {
