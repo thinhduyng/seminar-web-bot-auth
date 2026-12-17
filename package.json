@@ -10,7 +10,8 @@
     "demo:latency": "node demo/run.mjs latency",
     "demo:all": "node demo/run.mjs all",
     "lab": "./src/run-all.sh",
-    "test": "node --test --test-concurrency=1 test/m1.test.mjs test/m2.test.mjs"
+    "test": "node --test --test-concurrency=1 test/m1.test.mjs test/m2.test.mjs",
+    "measure": "bash src/measure.sh"
   },
   "keywords": [],
   "author": "",
