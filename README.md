@@ -97,9 +97,9 @@ This invokes the existing full measurement pipeline in `src/run-all.sh`, with fi
 8. Prints progress to the terminal and saves a full run log under `results/runs/<run-id>/measure.log`.
 9. Prints the old and new p95 of every latency configuration side by side.
 
-Allow about 1.5 hours of uninterrupted time on the reference machine; duration varies with the machine and number of configurations. Do not confuse the short demo commands or the separate single reproducibility check with the five main repetitions.
+A full run takes about 1.5 hours on the reference machine; duration varies with the machine. Keep the machine otherwise idle while it runs.
 
-The run removes previous latency summaries and per-request latency outputs, and also the calibration unless `--keep-R` is given, so the load R may change. Security files are also regenerated. The previous results stay in `results/runs/<run-id>/before/`, which is not tracked by git. After a run, REPORT.md, REPORT_vi.md, ANSWERS.md and slides.pdf still quote the previous numbers and must be updated.
+The run replaces the latency summaries and per-request latency files, and re-calibrates the load R unless `--keep-R` is given. Security results are also regenerated. The previous results are kept in `results/runs/<run-id>/before/` (not tracked by git).
 
 ## 5. Read and verify the results
 
@@ -120,7 +120,7 @@ The newest outputs are written to `results/`.
 | `ladder_table.csv` | Latency across different load levels. |
 | `repro_check.csv` | Separate reproducibility checks against the benchmark median. |
 | `checks.md` | Sanity and consistency checks. |
-| `runs/<run-id>/measure.log` | Terminal output from the added measure wrapper. |
+| `runs/<run-id>/measure.log` | Terminal output of `npm run measure`. |
 | `runs/<run-id>/before/` | Snapshot of the preceding results, before the new run. |
 
 To read the main outputs:
@@ -161,13 +161,11 @@ for (phase, config, rate), runs in sorted(groups.items()):
 PY
 ```
 
-Check every configuration, ensure none intended for the report is missing (including Redis), and investigate any failed checks, errors or unstable re-runs. A different CPU, runtime, load or network topology can change the numbers; report the actual new results and their spread rather than expecting identical values.
+A different CPU, runtime, load or network topology changes the absolute numbers; compare the spread, and the ordering between mechanisms, rather than expecting identical values.
 
-### Original reference measurement
+### Reported results
 
-The archived experiment recorded 4,900 requests/s, 100 attempts per spoofing scenario and attacker position, and 3 latency repetitions per configuration. In that experiment, WBA with memory nonce tracking rejected 900/900 spoofed requests in each attacker position and accepted 100/100 legitimate requests. Its server-side p95 median was 0.494 ms (min–max: 0.322–0.550 ms).
-
-These are the original reference results, not the results of a newly run five-repetition experiment. Update this section, REPORT.md and slides.pdf together after the final benchmark is verified.
+The results in REPORT.md were measured at 4,900 requests/s with 100 attempts per spoofing scenario and attacker position, and 3 latency repetitions per configuration. Web Bot Auth with an in-memory nonce store rejected 900/900 spoofed requests in each attacker position and accepted 100/100 legitimate requests, with a server-side p95 of 0.494 ms (median of 3 runs; min–max 0.322–0.550 ms). `npm run measure` repeats the same matrix with 5 repetitions per configuration.
 
 ## 6. Run the short demonstration (optional)
 
@@ -184,7 +182,7 @@ npm run demo:latency
 - `demo:security`: compares the acceptance and rejection behavior of the authentication mechanisms.
 - `demo:latency`: runs a short illustrative latency experiment.
 
-See [demo/DEMO.md](demo/DEMO.md). Demo measurements must not replace results from the complete benchmark.
+See [demo/DEMO.md](demo/DEMO.md). Demo latency numbers are short illustrative runs; the reported numbers come from the full benchmark.
 
 ## 7. Repository structure
 
@@ -201,10 +199,11 @@ seminar-web-bot-auth/
 ├── REPORT_vi.md         # Research report (Vietnamese version)
 ├── ANSWERS.md           # Short answers to the research question, for Q&A
 ├── slides.pdf           # Seminar slides
+├── TALK.md              # Link to the recorded talk
+├── AI-LOG.md            # Use of AI assistants
+├── SELF_ASSESSMENT_REPORT.md
 └── README.md            # Setup and reproduction instructions
 ```
-
-Final submission materials also include slides.pdf, TALK.md, AI-LOG.md and SELF_ASSESSMENT_REPORT.md.
 
 ## 8. Limitations and references
 
@@ -215,19 +214,4 @@ Results come from a local loopback lab, not an Internet-scale deployment. WBA re
 - [REPORT.md](REPORT.md) — experiment design, results and limitations.
 - [results/DECISIONS.md](results/DECISIONS.md) — measurement decisions and deviations from the original plan.
 
-The tested lab uses web-bot-auth 0.3.0; RFC 9421 defines HTTP Message Signatures, not a completed Web Bot Auth RFC.
-
-## 9. Maintainer checklist before submission
-
-This section is for the repository maintainers, not graders.
-
-Done:
-- `src/measure.sh` and `npm run measure` (with `--keep-R` and `--yes`, an archive of previous results and an old/new comparison).
-- `analysis/analyze.py` labels, checks and `repro_check.csv` follow the actual number of runs, and `test/m4m5.test.mjs` accepts any equal number of runs (at least 3).
-- `results/runs/` is excluded from git.
-
-Still open:
-1. Run `npm run measure` from a fresh clone or test copy and verify the logs and `results/checks.md`. A complete fresh-clone five-run benchmark has not yet been run.
-2. If the ladder per-request samples are reported as raw evidence, remove the `noRaw: true` option for ladder runs in `src/bench.mjs` and rerun them. The current ladder records per-run summaries but skips per-request files.
-3. `results/latency_raw/` (about 18 MB of per-request samples for the reported runs) is tracked in git so the raw evidence ships with the repository. Never include generated private keys, virtual environments or node_modules.
-4. After a new run, update REPORT.md, REPORT_vi.md, ANSWERS.md, slides.pdf and the self-assessment from the verified results and actual spread. Do not merge the preliminary three-run outputs with new-machine results as though they were one consistent benchmark.
+**Standards status.** Web Bot Auth is not yet an RFC. It is defined by the IETF Internet-Draft `draft-ietf-webbotauth-httpsig-protocol-01` (*HTTP Message Signatures for automated traffic*), which profiles RFC 9421, *HTTP Message Signatures* (Standards Track, February 2024), for bots: the `Signature-Agent` header, the key directory and the required signature parameters. The lab uses `web-bot-auth` 0.3.0, which implements draft-01, the current revision (checked 2026-12-17).
