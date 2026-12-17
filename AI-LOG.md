@@ -40,4 +40,4 @@ Changed: the project said "Node ≥ 22", but undici 8.14.1 needs ≥ 22.19.0 —
 Rejected: a 5-minute live demo (the whole recorded talk is limited to 8 minutes); running the full 5-run measurement before the deadline (about 1.5 h plus redoing every table and slide); measuring reverse DNS / mTLS / API keys (not the baselines the lecturer named; discussed qualitatively only).
 By hand: README and the `measure` wrapper (23127487), slides.
 
-<!-- 23127122 and 23127487: add your own entries (threat model, slides, talk) in the same format. -->
+<!-- 23127357 and 23127487: add your own entries (threat model, slides, talk) in the same format. -->

@@ -16,8 +16,8 @@ How does Web Bot Auth (RFC 9421-based) compare with User-Agent and IP allowlists
 
 | Student ID | Full name | Responsibility |
 |---|---|---|
-| 23127122 | Lê Anh Duy | Member 2 — Security evaluation: threat model, attack scenarios, result interpretation and security findings. |
-| 23127357 | Nguyễn Duy Thịnh | Member 3 — Implementation, benchmark and code demo: lab infrastructure, performance measurements, result analysis and reproducibility. |
+| 23127122 | Nguyễn Duy Thịnh | Member 3 — Implementation, benchmark and code demo: lab infrastructure, performance measurements, result analysis and reproducibility. |
+| 23127357 | Lê Anh Duy | Member 2 — Security evaluation: threat model, attack scenarios, result interpretation and security findings. |
 | 23127487 | Thôi Đặng Trường Thọ | Member 1 — Protocol and implementation explanation: RFC 9421, trusted key discovery, origin verification, integrated slides and presentation preparation. |
 
 ## 1. Prerequisites

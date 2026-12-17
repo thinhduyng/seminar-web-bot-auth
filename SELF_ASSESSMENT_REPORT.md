@@ -2,8 +2,8 @@
 
 Submitted by:
 
-- 23127122 — Le Anh Duy
-- 23127357 — Nguyen Duy Thinh
+- 23127122 — Nguyen Duy Thinh
+- 23127357 — Le Anh Duy
 - 23127487 — Thoi Dang Truong Tho
 
 **Total we claim: 80 / 100**
