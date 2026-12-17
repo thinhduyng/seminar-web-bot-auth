@@ -99,7 +99,7 @@ This invokes the existing full measurement pipeline in `src/run-all.sh`, with fi
 
 Allow about 1.5 hours of uninterrupted time on the reference machine; duration varies with the machine and number of configurations. Do not confuse the short demo commands or the separate single reproducibility check with the five main repetitions.
 
-The run removes previous latency summaries and per-request latency outputs, and also the calibration unless `--keep-R` is given, so the load R may change. Security files are also regenerated. The previous results stay in `results/runs/<run-id>/before/`, which is not tracked by git. After a run, REPORT.md, REPORT_en.md, ANSWERS.md and slides.pdf still quote the previous numbers and must be updated.
+The run removes previous latency summaries and per-request latency outputs, and also the calibration unless `--keep-R` is given, so the load R may change. Security files are also regenerated. The previous results stay in `results/runs/<run-id>/before/`, which is not tracked by git. After a run, REPORT.md, REPORT_vi.md, ANSWERS.md and slides.pdf still quote the previous numbers and must be updated.
 
 ## 5. Read and verify the results
 
@@ -197,8 +197,8 @@ seminar-web-bot-auth/
 ├── results/             # Measurement outputs and logs
 ├── package.json         # Project dependencies and commands
 ├── package-lock.json    # Locked JavaScript dependencies
-├── REPORT.md            # Research report (Vietnamese)
-├── REPORT_en.md         # Research report (English translation)
+├── REPORT.md            # Research report (English)
+├── REPORT_vi.md         # Research report (Vietnamese version)
 ├── ANSWERS.md           # Short answers to the research question, for Q&A
 ├── slides.pdf           # Seminar slides
 └── README.md            # Setup and reproduction instructions
@@ -229,5 +229,5 @@ Done:
 Still open:
 1. Run `npm run measure` from a fresh clone or test copy and verify the logs and `results/checks.md`. A complete fresh-clone five-run benchmark has not yet been run.
 2. If the ladder per-request samples are reported as raw evidence, remove the `noRaw: true` option for ladder runs in `src/bench.mjs` and rerun them. The current ladder records per-run summaries but skips per-request files.
-3. `.gitignore` excludes `results/latency_raw/` (about 18 MB). If the raw evidence must be submitted, include it in the submission archive or track it explicitly after checking its size. Never include generated private keys, virtual environments or node_modules.
-4. After a new run, update REPORT.md, REPORT_en.md, ANSWERS.md, slides.pdf and the self-assessment from the verified results and actual spread. Do not merge the preliminary three-run outputs with new-machine results as though they were one consistent benchmark.
+3. `results/latency_raw/` (about 18 MB of per-request samples for the reported runs) is tracked in git so the raw evidence ships with the repository. Never include generated private keys, virtual environments or node_modules.
+4. After a new run, update REPORT.md, REPORT_vi.md, ANSWERS.md, slides.pdf and the self-assessment from the verified results and actual spread. Do not merge the preliminary three-run outputs with new-machine results as though they were one consistent benchmark.

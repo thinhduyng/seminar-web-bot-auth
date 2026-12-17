@@ -1,6 +1,6 @@
 # What the lab can answer
 
-Summary of how the lab results answer the assignment question and the lecturer's metrics. All numbers come from `results/` (see `REPORT_en.md` / `REPORT.md` for full detail).
+Summary of how the lab results answer the assignment question and the lecturer's metrics. All numbers come from `results/` (see `REPORT.md` (Vietnamese: `REPORT_vi.md`) for full detail).
 
 ## The question
 
